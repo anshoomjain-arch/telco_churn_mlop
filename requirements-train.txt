@@ -1,0 +1,8 @@
+# everything needed to train (the API only needs requirements.txt)
+-r requirements.txt
+mlflow
+dvc
+xgboost
+matplotlib
+seaborn
+jupyter

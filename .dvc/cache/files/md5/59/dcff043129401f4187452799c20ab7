@@ -1,0 +1,7 @@
+{
+  "test_roc_auc": 0.8459,
+  "test_recall": 0.7914,
+  "test_precision": 0.5139,
+  "test_f1": 0.6232,
+  "threshold": 0.5
+}

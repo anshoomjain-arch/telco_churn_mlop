@@ -1,0 +1,41 @@
+stages:
+  prepare:
+    cmd: python scripts/prepare_processed_data.py
+    deps:
+      - scripts/prepare_processed_data.py
+      - src/data
+      - src/utils
+      - data/raw/telco_churn.csv
+    params:
+      - data
+    outs:
+      - data/processed/train.csv
+      - data/processed/test.csv
+
+  train:
+    cmd: python -m src.models.train
+    deps:
+      - src/models/train.py
+      - src/features
+      - data/processed/train.csv
+    params:
+      - train
+      - features
+    outs:
+      - src/serving/model/model.pkl:
+          cache: false          # committed to git so CI/CD can ship it
+    metrics:
+      - reports/cv_metrics.json:
+          cache: false
+
+  evaluate:
+    cmd: python -m src.models.evaluate
+    deps:
+      - src/models/evaluate.py
+      - src/serving/model/model.pkl
+      - data/processed/test.csv
+    params:
+      - train.threshold
+    metrics:
+      - reports/metrics.json:
+          cache: false

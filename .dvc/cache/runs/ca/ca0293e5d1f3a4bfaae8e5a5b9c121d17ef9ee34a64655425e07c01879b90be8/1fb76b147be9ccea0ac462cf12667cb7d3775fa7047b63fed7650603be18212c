@@ -1,0 +1,22 @@
+cmd: python -m src.models.evaluate
+deps:
+- path: data/processed/test.csv
+  hash: md5
+  md5: 44837e13df3583a5c43ae1389061e8e6
+  size: 170517
+- path: src/models/evaluate.py
+  hash: md5
+  md5: 2f0afc8cdc509a4f1cee3002baed640a
+  size: 1652
+- path: src/serving/model/model.pkl
+  hash: md5
+  md5: 7e19b819f13830d8b970512eb5f9c37c
+  size: 8704
+params:
+  params.yaml:
+    train.threshold: 0.5
+outs:
+- path: reports/metrics.json
+  hash: md5
+  md5: 59dcff043129401f4187452799c20ab7
+  size: 128

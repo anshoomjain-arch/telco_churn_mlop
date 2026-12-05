@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# data is versioned by DVC, not git (model.pkl IS committed, CI/CD needs it)
+/data/raw/*.csv
+/data/processed/*.csv
+
+# MLflow
+mlflow.db
+mlruns/

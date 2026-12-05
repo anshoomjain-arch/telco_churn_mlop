@@ -1,0 +1,6 @@
+# send only what the API needs
+*
+!requirements.txt
+!params.yaml
+!src/
+src/**/__pycache__

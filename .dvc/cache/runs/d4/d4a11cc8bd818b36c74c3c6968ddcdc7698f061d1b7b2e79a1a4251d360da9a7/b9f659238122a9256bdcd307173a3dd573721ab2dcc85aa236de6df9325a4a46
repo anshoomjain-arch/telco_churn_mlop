@@ -1,0 +1,36 @@
+cmd: python scripts/prepare_processed_data.py
+deps:
+- path: data/raw/telco_churn.csv
+  hash: md5
+  md5: 7f07de26b054de4c36eed95a1277fe21
+  size: 978285
+- path: scripts/prepare_processed_data.py
+  hash: md5
+  md5: e5e80b1ee8e7341053c7b60393e9cfc2
+  size: 1018
+- path: src/data
+  hash: md5
+  md5: ace0998df6a6d9a5ca91253653623132.dir
+  size: 2932
+  nfiles: 6
+- path: src/utils
+  hash: md5
+  md5: 1035d3e48282e812d420333014e50720.dir
+  size: 4628
+  nfiles: 6
+params:
+  params.yaml:
+    data:
+      raw_path: data/raw/telco_churn.csv
+      processed_dir: data/processed
+      test_size: 0.2
+      random_state: 42
+outs:
+- path: data/processed/test.csv
+  hash: md5
+  md5: 44837e13df3583a5c43ae1389061e8e6
+  size: 170517
+- path: data/processed/train.csv
+  hash: md5
+  md5: 59ffac9afc75b4048c4d25e2093dfb01
+  size: 680095
