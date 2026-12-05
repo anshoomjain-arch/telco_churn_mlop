@@ -1,1 +1,90 @@
+name: CI/CD
 
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:          # adds a "Run workflow" button in the Actions tab
+
+env:
+  AWS_REGION: ap-southeast-2
+  ECR_REPOSITORY: churn-api-new
+  LAMBDA_FUNCTION: churn-api
+
+jobs:
+  # ---------------------------------------------------------------- CI: runs on every push and PR
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.10
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run pipeline tests
+        run: python scripts/test_pipeline.py
+
+      - name: Check the trained model is committed
+        run: |
+          test -f src/serving/model/model.pkl || { echo "model.pkl missing - run 'dvc repro' and commit it"; exit 1; }
+
+      - name: Check the model loads and predicts
+        run: |
+          python -c "from src.serving.inference import predict_one; print(predict_one({'SeniorCitizen':0,'Partner':'No','Dependents':'No','tenure':2,'PhoneService':'Yes','MultipleLines':'No','InternetService':'Fiber optic','OnlineSecurity':'No','OnlineBackup':'No','DeviceProtection':'No','TechSupport':'No','StreamingTV':'No','StreamingMovies':'No','Contract':'Month-to-month','PaperlessBilling':'Yes','PaymentMethod':'Electronic check','MonthlyCharges':75.5,'TotalCharges':151.0}))"
+
+      - name: Check the Docker image builds
+        run: docker build --provenance=false -t churn-api-ci .
+
+  # ---------------------------------------------------------------- CD: only on push to main, only if tests passed
+  deploy:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Log in to Amazon ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push image (tagged with the commit id and latest)
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+        run: |
+          IMAGE=$REGISTRY/$ECR_REPOSITORY
+          docker build --provenance=false -t $IMAGE:${{ github.sha }} -t $IMAGE:latest .
+          docker push $IMAGE:${{ github.sha }}
+          docker push $IMAGE:latest
+          echo "IMAGE_URI=$IMAGE:${{ github.sha }}" >> $GITHUB_ENV
+
+      - name: Update Lambda to the new image
+        run: |
+          aws lambda update-function-code --function-name $LAMBDA_FUNCTION --image-uri $IMAGE_URI
+          aws lambda wait function-updated --function-name $LAMBDA_FUNCTION
+          echo "Lambda now runs $IMAGE_URI"
+
+      - name: Smoke test the live API
+        env:
+          FUNCTION_URL: ${{ vars.LAMBDA_FUNCTION_URL }}
+        run: |
+          if [ -z "$FUNCTION_URL" ]; then echo "LAMBDA_FUNCTION_URL variable not set - skipping"; exit 0; fi
+          for i in 1 2 3; do
+            curl -sf --max-time 60 "${FUNCTION_URL%/}/health" && exit 0
+            echo "not ready yet, retrying..."; sleep 10
+          done
+          echo "Health check failed"; exit 1
