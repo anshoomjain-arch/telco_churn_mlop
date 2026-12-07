@@ -15,8 +15,12 @@ def load_params(path=ROOT / "params.yaml"):
 
 
 def setup_mlflow(experiment):
+    """Shared server if MLFLOW_TRACKING_URI is set (plus MLFLOW_TRACKING_TOKEN for a private Space),
+    otherwise the local mlflow.db file."""
+    import os
     import mlflow
-    mlflow.set_tracking_uri("sqlite:///" + (ROOT / "mlflow.db").as_posix())   # one fixed file in the project root
+    uri = os.getenv("MLFLOW_TRACKING_URI") or "sqlite:///" + (ROOT / "mlflow.db").as_posix()
+    mlflow.set_tracking_uri(uri)
     mlflow.set_experiment(experiment)
     return mlflow
 
