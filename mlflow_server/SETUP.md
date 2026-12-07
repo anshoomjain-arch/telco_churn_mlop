@@ -57,7 +57,7 @@ git push
 | `AWS_DEFAULT_REGION` | Supabase S3 region |
 | `AWS_ACCESS_KEY_ID` | Supabase S3 access key ID |
 | `AWS_SECRET_ACCESS_KEY` | Supabase S3 secret key |
-| `MLFLOW_AUTH_ADMIN_PASSWORD` | a strong admin password (used on first start) |
+| `MLFLOW_AUTH_ADMIN_PASSWORD` | admin password, **at least 12 characters** (used on first start) |
 | `MLFLOW_FLASK_SERVER_SECRET_KEY` | click **Generate** (random value) |
 
    If your Render URL is not `*.onrender.com` (custom domain), also add
@@ -92,7 +92,7 @@ They can see all experiments, runs and model files but cannot change or delete a
 | `could not translate host name` / `Network is unreachable` | use the **Session pooler** URI, not Direct |
 | `password authentication failed` | wrong DB password; reset it to letters+numbers |
 | `A static secret key needs to be set` | add `MLFLOW_FLASK_SERVER_SECRET_KEY` |
-| `refuses to start` / admin password error | add `MLFLOW_AUTH_ADMIN_PASSWORD` |
+| `Password must be at least 12 characters` / admin password error | set `MLFLOW_AUTH_ADMIN_PASSWORD` to 12+ characters |
 | `Invalid Host header` | add your domain to `ALLOWED_HOSTS` |
 | `NoSuchBucket` / `AccessDenied` (artifacts) | bucket name, endpoint or region doesn't match Supabase |
 | 401 from your PC | wrong `MLFLOW_TRACKING_USERNAME` / `MLFLOW_TRACKING_PASSWORD` |
